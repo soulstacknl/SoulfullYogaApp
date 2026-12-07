@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 
@@ -34,6 +34,18 @@ export default function ScheduleScreen() {
   const { users } = useUsers();
   const scroll = useRef<ScrollViewInstance>(null);
   const dayY = useRef<Record<string, number>>({});
+
+  // A link to one lesson (/?sessie=…&datum=…), e.g. from the waitlist notification or
+  // Mijn lessen: show that month and open the lesson, then forget the link.
+  const { sessie, datum } = useLocalSearchParams<{ sessie?: string; datum?: string }>();
+  useEffect(() => {
+    if (!sessie || !datum) return;
+    const target = toDate(datum);
+    const offset = (target.getFullYear() - now.getFullYear()) * 12 + target.getMonth() - now.getMonth();
+    setMonth(Math.min(MONTHS_AHEAD, Math.max(0, offset)));
+    setSelected({ sessionId: sessie, date: datum });
+    router.setParams({ sessie: undefined, datum: undefined });
+  }, [sessie, datum]);
 
   const first = monthStart(month, now);
   // The admin also sees the private lessons in the timetable.

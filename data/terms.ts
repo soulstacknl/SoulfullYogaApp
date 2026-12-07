@@ -1,6 +1,6 @@
 // Soulful Yoga's general terms, based on https://www.soulfulyoga.nl/general-5,
 // with article 14 added for the app.
-export const TERMS_VERSION = 'Versie 1.1 · november 2026';
+export const TERMS_VERSION = 'Versie 1.2 · december 2026';
 
 export type TermsSection = {
   title: string;
@@ -137,8 +137,9 @@ export const terms: TermsSection[] = [
       '14.1 Een account voor de app wordt aangemaakt door Soulful Yoga. Je account is persoonlijk; houd je wachtwoord geheim.',
       '14.2 Via de app kun je het rooster bekijken, een les inplannen zolang er plek is, je op de wachtlijst zetten voor een volle les en lessen annuleren. Voor je groepsles staat je plek automatisch gereserveerd. Komt er een plek vrij in een les waarvoor je op de wachtlijst staat, dan krijg je een melding; wie daarna als eerste inplant, krijgt de plek.',
       '14.3 Een strip wordt afgeschreven wanneer Soulful Yoga je aanwezigheid bij een les bevestigt, of bij annulering binnen 24 uur zoals bepaald in artikel 5.4. Het saldo in de app is leidend; meld het bij Soulful Yoga als je denkt dat het niet klopt.',
-      '14.4 In de app worden je naam, e-mailadres, telefoonnummer, strippenkaart, reserveringen, aanwezigheid en je chatberichten met Soulful Yoga bewaard. Soulful Yoga gebruikt deze gegevens alleen voor je lessen en deelt ze niet met derden, behalve met de dienstverlener die de app technisch mogelijk maakt (opslag binnen de EU).',
+      '14.4 In de app worden je naam, e-mailadres, strippenkaart, reserveringen, aanwezigheid en je chatberichten met Soulful Yoga bewaard, en als je die zelf invult ook je telefoonnummer, adres en profielfoto. Soulful Yoga gebruikt deze gegevens alleen voor je lessen en deelt ze niet met derden, behalve met de dienstverleners die de app technisch mogelijk maken (opslag binnen de EU).',
       '14.5 Je kunt je account en de bijbehorende gegevens zelf verwijderen via Profiel → Account verwijderen. Een resterend tegoed op je strippenkaart vervalt daarmee niet; neem daarvoor contact op met Soulful Yoga.',
+      '14.6 Hoe Soulful Yoga met je persoonsgegevens omgaat, lees je in de privacyverklaring op www.soulfulyoga.nl/privacy. Je hebt het recht je gegevens in te zien, te laten verbeteren of te laten verwijderen; mail daarvoor naar info@soulfulyoga.nl. Ben je het niet eens met hoe Soulful Yoga met je gegevens omgaat, dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens (www.autoriteitpersoonsgegevens.nl).',
     ],
   },
 ];

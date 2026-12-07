@@ -5,3 +5,4 @@ export function useNotificationLinks() {}
 export function onPushReceived(_callback: () => void) {
   return () => {};
 }
+export async function dismissPushes(_isAbout: (url: string) => boolean) {}

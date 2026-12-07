@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import type { Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -27,14 +28,17 @@ import {
   startOf,
   startTimeOf,
 } from '@/lib/schedule';
+import type { WaitlistEntry } from '@/lib/schedule';
 
 type Segment = 'komend' | 'afgenomen';
 // Group lessons and private lessons in one list, in time order.
 // A strip event: the studio added (or corrected) strips on the customer's card.
+// A wait: the customer is on the waiting list of a full lesson.
 type Item = { at: number; date: string } & (
-  | { lesson: Lesson; prive?: never; strip?: never }
-  | { prive: PrivateLesson; lesson?: never; strip?: never }
-  | { strip: StripEvent; lesson?: never; prive?: never }
+  | { lesson: Lesson; prive?: never; strip?: never; wait?: never }
+  | { prive: PrivateLesson; lesson?: never; strip?: never; wait?: never }
+  | { strip: StripEvent; lesson?: never; prive?: never; wait?: never }
+  | { wait: WaitlistEntry; lesson?: never; prive?: never; strip?: never }
 );
 
 // What a customer is scheduled for: upcoming group and private lessons (with cancel)
@@ -73,7 +77,14 @@ export default function MijnLessenScreen() {
   const pastPrivates = privates.filter((p) => privateEnd(p) <= schedule.now);
   const groupItem = (l: Lesson): Item => ({ lesson: l, date: l.date, at: startOf(l.session, l.date).getTime() });
   const privateItem = (p: PrivateLesson): Item => ({ prive: p, date: p.date, at: privateStart(p).getTime() });
-  const upcomingItems = [...upcoming.map(groupItem), ...upcomingPrivates.map(privateItem)].sort((a, b) => a.at - b.at);
+  // Waiting lists of lessons still to come: the customer can always see which lesson it was,
+  // also after tapping away the "plek vrij" notification.
+  const waits = schedule.data.waitlist.filter((w) => {
+    const session = schedule.sessionById(w.sessionId);
+    return w.email === user.email && session && !schedule.hasStarted(session, w.date);
+  });
+  const waitItem = (w: WaitlistEntry): Item => ({ wait: w, date: w.date, at: startOf(schedule.sessionById(w.sessionId)!, w.date).getTime() });
+  const upcomingItems = [...upcoming.map(groupItem), ...upcomingPrivates.map(privateItem), ...waits.map(waitItem)].sort((a, b) => a.at - b.at);
   const stripItem = (e: StripEvent): Item => ({ strip: e, date: isoOf(new Date(e.at)), at: new Date(e.at).getTime() });
   const pastItems = [...past.map(groupItem), ...pastPrivates.map(privateItem), ...strips.map(stripItem)].sort((a, b) => b.at - a.at);
 
@@ -150,8 +161,38 @@ export default function MijnLessenScreen() {
     );
   };
 
+  // Opens the lesson in the Rooster, where the customer can book it or leave the waiting list.
+  const openLesson = (sessionId: string, date: string) => router.push(`/?sessie=${sessionId}&datum=${date}` as Href);
+
+  const renderWait = (w: WaitlistEntry) => {
+    const session = schedule.sessionById(w.sessionId)!;
+    const meta = styleMeta[session.style];
+    const free = !schedule.closureOf(w.sessionId, w.date) && schedule.occupancy(w.sessionId, w.date).available > 0;
+    return (
+      <LessonCard
+        key={w.id}
+        date={w.date}
+        title={meta.label}
+        time={session.time}
+        color={meta.color}
+        tag={free ? { label: 'Wachtlijst · er is een plek vrij!', tone: 'teal' } : { label: 'Op de wachtlijst', tone: 'pending' }}
+        action={
+          free
+            ? { label: 'Les inplannen', tone: 'teal', onPress: () => openLesson(w.sessionId, w.date) }
+            : { label: 'Bekijken', tone: 'rani', onPress: () => openLesson(w.sessionId, w.date) }
+        }
+      />
+    );
+  };
+
   const renderItem = (item: Item, isPastLesson: boolean) =>
-    item.strip ? renderStrip(item.strip) : item.prive ? renderPrivate(item.prive, isPastLesson) : renderCard(item.lesson!, isPastLesson);
+    item.wait
+      ? renderWait(item.wait)
+      : item.strip
+        ? renderStrip(item.strip)
+        : item.prive
+          ? renderPrivate(item.prive, isPastLesson)
+          : renderCard(item.lesson!, isPastLesson);
 
   const renderCard = (l: Lesson, isPastLesson: boolean) => {
     const key = `${l.session.id}-${l.date}`;
@@ -224,7 +265,7 @@ export default function MijnLessenScreen() {
       const isFirst = lastMonth === -1;
       lastMonth = m;
       return (
-        <View key={item.prive ? item.prive.id : `${item.lesson!.session.id}-${item.date}`}>
+        <View key={item.prive ? item.prive.id : item.wait ? item.wait.id : `${item.lesson!.session.id}-${item.date}`}>
           {showMonth ? (
             <Text style={[styles.monthLabel, isFirst && styles.monthLabelFirst]}>{capitalize(MONTHS[m])}</Text>
           ) : null}

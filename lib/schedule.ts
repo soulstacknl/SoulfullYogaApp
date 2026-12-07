@@ -103,8 +103,8 @@ export const isLateCancel = (session: Session, date: string, now: Date) =>
 // What cancelling costs, shown before the customer confirms.
 export function cancelNotice(late: boolean, paysStrip: boolean) {
   if (!late) return `Kosteloos tot ${LATE_CANCEL_HOURS} uur voor aanvang: er gaat geen strip af.`;
-  if (paysStrip) return `Deze les begint binnen ${LATE_CANCEL_HOURS} uur. Volgens de voorwaarden wordt er bij afmelden 1 strip afgeschreven.`;
-  return `Deze les begint binnen ${LATE_CANCEL_HOURS} uur. Volgens de voorwaarden wordt afmelden binnen ${LATE_CANCEL_HOURS} uur in rekening gebracht.`;
+  if (paysStrip) return `Deze les begint binnen ${LATE_CANCEL_HOURS} uur. Volgens de algemene voorwaarden wordt er bij afmelden 1 strip afgeschreven.`;
+  return `Deze les begint binnen ${LATE_CANCEL_HOURS} uur. Volgens de algemene voorwaarden wordt afmelden binnen ${LATE_CANCEL_HOURS} uur in rekening gebracht.`;
 }
 export const isPast =(session: Session, date: string, now: Date) => endOf(session, date) <= now;
 export const privateStart = (p: PrivateLesson) => toDate(p.date, p.time.split(' – ')[0]);

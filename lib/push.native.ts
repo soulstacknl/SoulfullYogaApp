@@ -77,6 +77,19 @@ export function onPushReceived(callback: () => void) {
   };
 }
 
+// Something was read in the app: its notifications leave the notification tray (and with them
+// the dot on the app icon), like WhatsApp does. isAbout gets each notification's data.url.
+export async function dismissPushes(isAbout: (url: string) => boolean) {
+  try {
+    for (const n of await Notifications.getPresentedNotificationsAsync()) {
+      const url = n.request.content.data?.url;
+      if (typeof url === 'string' && isAbout(url)) await Notifications.dismissNotificationAsync(n.request.identifier);
+    }
+  } catch {
+    // Not supported or no permission: the notifications simply stay.
+  }
+}
+
 // Tapping a notification opens what it is about (data.url, e.g. /chat or /nieuws/<id>),
 // only when it is meant for the account that is logged in. The last response is kept by
 // the system across app starts, so it is cleared once handled: otherwise every launch

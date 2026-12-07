@@ -7,6 +7,7 @@ import { useCurrentUser } from '@/contexts/UsersContext';
 import type { ChosenFile, Inbox, Message, NewsItem } from '@/lib/inbox';
 import { emptyInbox, inboxRemote, loadInbox } from '@/lib/inbox';
 import { keepLive } from '@/lib/live';
+import { dismissPushes } from '@/lib/push';
 
 export type Conversation = { customerId: string; last: Message; unread: number };
 
@@ -118,9 +119,12 @@ export function InboxProvider({ children }: { children: ReactNode }) {
       sendFile: (customerId, file) => run(() => inboxRemote.sendFile(customerId, file)),
       fileUrl: (path) => inboxRemote.fileUrl(path),
       markChatRead: (customerId) => {
+        // The chat is open: its notifications leave the tray (customer: /chat, admin: /chat?klant=<id>).
+        dismissPushes((url) => (isAdmin ? url === `/chat?klant=${customerId}` : url === '/chat'));
         if (unreadFor(customerId, isAdmin)) run(() => inboxRemote.markChatRead(customerId));
       },
       markNewsRead: () => {
+        dismissPushes((url) => url.startsWith('/nieuws'));
         if (userId && !isAdmin && news.some(isNewsUnread)) run(() => inboxRemote.markNewsRead(userId));
       },
       postNews: (title, body, push) => run(() => inboxRemote.postNews(title, body, push)),

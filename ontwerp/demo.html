@@ -210,6 +210,14 @@ function lessonCard(l, past){
   return `<div class="lcard ${dim ? 'dim' : ''}"><div class="datebox ${s.style}"><b>${dt.getDate()}</b><span>${WEEKDAYS[dt.getDay()].slice(0,2)}</span></div>
     <div class="meta"><div class="nm">${STYLE[s.style].label}</div><div class="tm">${s.time}</div>${tag}</div>${btn}</div>`;
 }
+// Op de wachtlijst: de klant ziet altijd om welke les het gaat; bij een vrije plek direct inplannen.
+function waitCard(w){
+  const s = SES[w.sessionId], dt = toDate(w.date);
+  const free = !closureOf(w.sessionId, w.date) && occ(w.sessionId, w.date).available > 0;
+  return `<div class="lcard"><div class="datebox ${s.style}"><b>${dt.getDate()}</b><span>${WEEKDAYS[dt.getDay()].slice(0,2)}</span></div>
+    <div class="meta"><div class="nm">${STYLE[s.style].label}</div><div class="tm">${s.time}</div>${free ? '<span class="tag vast">Wachtlijst · er is een plek vrij!</span>' : '<span class="tag pend">Op de wachtlijst</span>'}</div>
+    <div class="obtn ${free ? 'teal' : ''}" data-act="openWait" ${at(w.sessionId, w.date)}>${free ? 'Les inplannen' : 'Bekijken'}</div></div>`;
+}
 function privateCard(p, past){
   const dt = toDate(p.date);
   const btn = !past && !p.cancelled && privStart(p) > now() ? `<div class="obtn" data-act="askCancelPrivate" data-id="${p.id}">Afmelden</div>` : '';
@@ -238,11 +246,12 @@ function lessenTab(){
   const privs = privatesOf(u.email);
   const upPriv = privs.filter(p => privEnd(p) > now()), pastPriv = privs.filter(p => privEnd(p) <= now());
   const items = (ls, ps) => [...ls.map(l => ({d:l.d, at:startOf(l.sid, l.d), l})), ...ps.map(p => ({d:p.date, at:privStart(p), p}))];
-  const upItems = items(upcoming, upPriv).sort((a, b) => a.at - b.at);
+  const waits = (S.waitlist || []).filter(w => w.email === u.email && !hasStarted(w.sessionId, w.date)).map(w => ({d:w.date, at:startOf(w.sessionId, w.date), w}));
+  const upItems = [...items(upcoming, upPriv), ...waits].sort((a, b) => a.at - b.at);
   // Strips the studio added (or corrected) also show under Afgenomen.
   const stripItems = (u.stripLog || []).map(e => ({d: isoOf(new Date(e.at)), at: new Date(e.at), e}));
   const pastItems = [...items(past, pastPriv), ...stripItems].sort((a, b) => b.at - a.at);
-  const card = (it, isPast) => it.e ? stripCard(it.e) : it.p ? privateCard(it.p, isPast) : lessonCard(it.l, isPast);
+  const card = (it, isPast) => it.w ? waitCard(it.w) : it.e ? stripCard(it.e) : it.p ? privateCard(it.p, isPast) : lessonCard(it.l, isPast);
   const vast = vastLabel(u);
   const strip = u.strippen === null ? 'Geen kaart' : `${u.strippen} <small>${u.strippen === 1 ? 'strip' : 'strippen'}</small>`;
   let list = '';
@@ -847,6 +856,8 @@ const ACTIONS = {
   myTab(el){ UI.myTab = el.dataset.v; },
 
   openClass(el){ UI.sheet = {type:'booking', sid:el.dataset.sid, d:el.dataset.date}; },
+  // Vanuit Mijn lessen (of de wachtlijstmelding): naar het rooster, met die les open.
+  openWait(el){ const t = toDate(el.dataset.date), n = now(); UI.tab = 'rooster'; UI.stack = []; UI.month = Math.max(0, (t.getFullYear() - n.getFullYear()) * 12 + t.getMonth() - n.getMonth()); UI.sheet = {type:'booking', sid:el.dataset.sid, d:el.dataset.date}; },
   closeSheet(){ UI.sheet = null; UI.picking = false; },
   loginRequired(){ UI.sheet = null; UI.tab = 'profiel'; UI.stack = []; },
   book(){
