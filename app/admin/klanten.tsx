@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import type { Href } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -227,6 +228,14 @@ export default function KlantenScreen() {
                   <Text style={styles.sheetBtnText}>💬 Chat met {openUser.name.split(' ')[0]}</Text>
                 </Pressable>
               ) : null}
+              <Pressable
+                style={styles.sheetBtn}
+                onPress={() => {
+                  setOpen(null);
+                  router.push({ pathname: '/admin/klant-lessen', params: { klant: openUser.id } } as Href);
+                }}>
+                <Text style={styles.sheetBtnText}>🧘 Lessen</Text>
+              </Pressable>
               <Pressable
                 style={[styles.sheetBtn, styles.deleteBtn]}
                 onPress={() =>

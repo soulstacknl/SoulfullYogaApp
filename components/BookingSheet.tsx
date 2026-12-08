@@ -271,23 +271,21 @@ export default function BookingSheet({
 
   return (
     <Modal visible={selection !== null} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable
-          style={[styles.sheet, { paddingBottom: insets.bottom + 22 }]}
-          onPress={(e) => e.stopPropagation()}>
+      {/* The backdrop (tap to close) lies behind the sheet instead of around it: a pressable
+          around the sheet competes with the ScrollView for the finger, so scrolling only
+          worked now and then. */}
+      <View style={styles.backdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Sluiten" />
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + 22 }]}>
           <Pressable style={styles.closeX} onPress={onClose} hitSlop={10}>
             <Text style={styles.closeXText}>✕</Text>
           </Pressable>
           <View style={styles.handle} />
-          {user?.role === 'admin' ? (
-            <ScrollView style={{ maxHeight: height * 0.78 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-              {renderBody()}
-            </ScrollView>
-          ) : (
-            renderBody()
-          )}
-        </Pressable>
-      </Pressable>
+          <ScrollView style={{ maxHeight: height * 0.78 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            {renderBody()}
+          </ScrollView>
+        </View>
+      </View>
     </Modal>
   );
 }

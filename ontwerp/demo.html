@@ -129,9 +129,12 @@ function monthDays(offset){
   return out;
 }
 // Tag for a cancelled lesson in Mijn lessen: late cancellations cost a strip.
-const cancelledTag = (l, past) => cancellationOf(me().email, l.sid, l.d)?.charged
-  ? '<span class="tag open">Afgemeld binnen 24 uur · −1 strip</span>'
-  : `<span class="tag off">Afgemeld · ${past ? 'telde' : 'telt'} niet mee</span>`;
+// Onder Afgenomen staat erbij hoeveel strippen er daarna over waren (left), net als bij een afgenomen les.
+const stripsOver = n => `${n} ${n === 1 ? 'strip' : 'strippen'} over`;
+let LESSONS_EMAIL = null; // wiens lessen lessenTab toont (klant zelf, of de beheerder bij Klanten → Lessen)
+const cancelledTag = (l, past, left) => cancellationOf(LESSONS_EMAIL || me().email, l.sid, l.d)?.charged
+  ? `<span class="tag open">${left !== undefined ? `Afgemeld binnen 24 uur, ${stripsOver(left)}` : 'Afgemeld binnen 24 uur · −1 strip'}</span>`
+  : `<span class="tag off">${left !== undefined ? `Afgemeld, ${stripsOver(left)}` : `Afgemeld · ${past ? 'telde' : 'telt'} niet mee`}</span>`;
 function spotLabel(sid, d){
   if (closureOf(sid, d)) return ['Vervalt', ''];
   const u = me();
@@ -143,7 +146,7 @@ function spotLabel(sid, d){
   }
   const o = occ(sid, d);
   // De beheerder ziet meteen hoeveel klanten op een plek wachten.
-  const n = u?.role === 'admin' ? waitlistOf(sid, d).length : 0; const q = n ? ` · Wachtlijst (${n})` : '';
+  const n = u?.role === 'admin' ? waitlistOf(sid, d).length : 0; const q = n ? `<br>Wachtlijst (${n})` : '';
   return o.available <= 0 ? [`Vol${q}`, 'full'] : [`${o.available}/${o.cap} beschikbaar${q}`, n ? 'pend' : ''];
 }
 // Maandoverzicht: raster ma–zo met een gekleurd bolletje per les; tik op een dag om erheen te springen.
@@ -185,19 +188,19 @@ function roosterTab(){
 }
 
 /* ── Tab: Mijn lessen ───────────────────────────────────────────────── */
-function lessonCard(l, past){
+function lessonCard(l, past, left){
   const s = SES[l.sid]; const dt = toDate(l.d);
-  const charge = past ? chargeFor(S.email, l.sid, l.d) : undefined;
+  const charge = past ? chargeFor(LESSONS_EMAIL || S.email, l.sid, l.d) : undefined;
   const dim = l.st.cancelled || l.closed || charge === 'afwezig';
   let tag, btn = '';
   if (l.closed) {
     tag = `<span class="tag off">${past ? 'Vervallen' : 'Vervalt'} · ${esc(l.closed.reason.toLowerCase())} · geen strip</span>`;
   } else if (past) {
-    tag = l.st.cancelled ? cancelledTag(l, true)
+    tag = l.st.cancelled ? cancelledTag(l, true, left)
       : charge === undefined ? '<span class="tag pend">Wacht op bevestiging docent</span>'
       : charge === 'afwezig' ? '<span class="tag off">Niet aanwezig · geen strip</span>'
       : charge === 'open' ? '<span class="tag open">Aanwezig · geen strippen, openstaand</span>'
-      : '<span class="tag paid">Afgenomen · −1 strip</span>';
+      : `<span class="tag paid">${left !== undefined ? `Afgenomen, ${stripsOver(left)}` : 'Afgenomen · −1 strip'}</span>`;
   } else if (l.st.cancelled) {
     tag = cancelledTag(l, false);
     if (!hasStarted(l.sid, l.d) && occ(l.sid, l.d).available > 0) btn = `<div class="obtn teal" data-act="undoCancel" ${at(l.sid, l.d)}>Aanmelden</div>`;
@@ -234,8 +237,10 @@ function stripCard(e){
 // Tabblad dat een account nodig heeft: kop, korte uitleg en een knop om in te loggen.
 const loginPrompt = (title, subtitle, text) => header({title, subtitle}) +
   `<div class="info-c"><div class="ic">🧘</div><p>${text}</p><div class="cta" data-act="tab" data-v="profiel">Inloggen</div></div>`;
-function lessenTab(){
-  const u = me();
+// viewEmail: de beheerder bekijkt de lessen van één klant, precies zoals de klant ze ziet, maar zonder knoppen.
+function lessenTab(viewEmail){
+  const u = viewEmail ? userBy(viewEmail) : me();
+  LESSONS_EMAIL = u?.email || null;
   if (!u) return loginPrompt('Mijn lessen', 'Je planning en geschiedenis', 'Log in om te zien voor welke lessen je bent ingepland.');
   const today = isoOf(now());
   const all = myLessons(u.email, '2000-01-01', horizonEnd());
@@ -251,7 +256,17 @@ function lessenTab(){
   // Strips the studio added (or corrected) also show under Afgenomen.
   const stripItems = (u.stripLog || []).map(e => ({d: isoOf(new Date(e.at)), at: new Date(e.at), e}));
   const pastItems = [...items(past, pastPriv), ...stripItems].sort((a, b) => b.at - a.at);
-  const card = (it, isPast) => it.w ? waitCard(it.w) : it.e ? stripCard(it.e) : it.p ? privateCard(it.p, isPast) : lessonCard(it.l, isPast);
+  // Strippen over na elke afgenomen les: terugrekenen vanaf het huidige saldo (zoals in de app).
+  const chargedCancel = l => l.st.cancelled && cancellationOf(u.email, l.sid, l.d)?.charged;
+  const leftAfter = {};
+  if (u.strippen !== null) {
+    let left = u.strippen + all.filter(l => !isPast(l.sid, l.d) && chargedCancel(l)).length;
+    for (const it of pastItems) {
+      if (it.e) { if (it.e.card === 'groep') left = it.e.balance - it.e.delta; }
+      else if (it.l) { leftAfter[it.l.sid + '|' + it.l.d] = left; if (chargedCancel(it.l) || (!it.l.st.cancelled && chargeFor(u.email, it.l.sid, it.l.d) === 'strip')) left++; }
+    }
+  }
+  const card = (it, isPast) => it.w ? waitCard(it.w) : it.e ? stripCard(it.e) : it.p ? privateCard(it.p, isPast) : lessonCard(it.l, isPast, isPast ? leftAfter[it.l.sid + '|' + it.l.d] : undefined);
   const vast = vastLabel(u);
   const strip = u.strippen === null ? 'Geen kaart' : `${u.strippen} <small>${u.strippen === 1 ? 'strip' : 'strippen'}</small>`;
   let list = '';
@@ -261,16 +276,17 @@ function lessenTab(){
       const m = toDate(it.d).getMonth();
       const head = m !== lastMonth ? `<div class="sect" style="padding:0;margin:${lastMonth === -1 ? 4 : 18}px 0 8px">${cap1(MONTHS[m])}</div>` : '';
       lastMonth = m; return head + card(it, false);
-    }).join('') : `<div class="empty">Je staat nog nergens voor ingepland.</div><div class="cta" style="margin-top:18px" data-act="tab" data-v="rooster">Bekijk het rooster</div>`;
+    }).join('') : viewEmail ? '<div class="empty">Nog nergens voor ingepland.</div>' : `<div class="empty">Je staat nog nergens voor ingepland.</div><div class="cta" style="margin-top:18px" data-act="tab" data-v="rooster">Bekijk het rooster</div>`;
   } else {
     list = pastItems.length ? pastItems.map(it => card(it, true)).join('') : '<div class="empty">Nog geen lessen afgenomen.</div>';
   }
-  return header({title:'Mijn lessen', subtitle: vast ? `Groepsles: ${vast}` : 'Geen groepsles'}) +
+  if (viewEmail) list = list.replace(/<div class="obtn[^"]*"[^>]*>[^<]*<\/div>/g, ''); // alleen bekijken
+  return header(viewEmail ? {back:'Klanten', eyebrow:'Lessen van', title:esc(u.name), subtitle: vast ? `Groepsles: ${vast}` : 'Geen groepsles'} : {title:'Mijn lessen', subtitle: vast ? `Groepsles: ${vast}` : 'Geen groepsles'}) +
     `<div class="ministrip"><span><span class="l">${u.privateStrips != null ? 'Groepslessen' : 'Strippenkaart'}</span><br>${u.strippen !== null ? validTag(u.validUntil) : ''}</span><span class="c">${strip}</span></div>
      ${u.privateStrips != null ? `<div class="ministrip" style="margin-top:8px;background:#2E3B2A"><span class="l">Privélessen</span><span class="c">${u.privateStrips} <small>${u.privateStrips === 1 ? 'strip' : 'strippen'}</small></span></div>` : ''}
      <div class="cancelrule">Kosteloos afmelden tot ${LATE_CANCEL_HOURS} uur voor aanvang. Daarna gaat er 1 strip af.</div>
-     <div class="seg"><div class="${UI.myTab === 'komend' ? 'on' : ''}" data-act="myTab" data-v="komend">Komend (${upcoming.filter(l => !l.st.cancelled && !l.closed).length + upPriv.filter(p => !p.cancelled).length})</div>
-       <div class="${UI.myTab === 'afgenomen' ? 'on' : ''}" data-act="myTab" data-v="afgenomen">Afgenomen (${past.filter(l => ['strip', 'open', 'los'].includes(chargeFor(u.email, l.sid, l.d))).length + pastPriv.filter(p => !p.cancelled).length})</div></div>
+     <div class="seg"><div class="${UI.myTab === 'komend' ? 'on' : ''}" data-act="myTab" data-v="komend">Komend</div>
+       <div class="${UI.myTab === 'afgenomen' ? 'on' : ''}" data-act="myTab" data-v="afgenomen">Afgenomen</div></div>
      <div class="pad" style="padding-top:8px">${list}</div>`;
 }
 
@@ -377,6 +393,7 @@ const chargeTag = (p) => !p.present ? '<span class="tag off">Afwezig · geen str
 const STUDIO_MAIL = 'info@soulfulyoga.nl';
 const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const STACK = {
+  'klant-lessen': ({sid}) => lessenTab(sid),
   'yin-challenge': () => header({back:'Inspiratie', eyebrow:'Yin challenge', title:'30 dagen Yin Yoga challenge', subtitle:'Elke dag een mini yin yoga reeks of meditatie'}) +
     `<div class="pad"><p style="font-size:13.5px;line-height:1.55;margin:0 0 14px">${esc(YIN_INTRO)}</p>${YIN_DAYS.map(d => `<div class="ccard" data-act="push" data-v="yin-dag" data-date="${d.day}"><img src="${yinImg(d.thumb, 'thumb')}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none"><div class="meta"><div class="nm">${yinTitle(d)}</div></div><div class="chev">›</div></div>`).join('')}</div>`,
   'yin-dag': ({d}) => { const day = YIN_DAYS.find(x => String(x.day) === String(d));
@@ -770,6 +787,7 @@ function klantSheet({email, editing, valid}){
     ${u.strippen !== null ? `<div class="cta outline" style="border-color:var(--ink);color:var(--ink);margin-bottom:10px" data-act="editValid" data-email="${u.email}">📅 Einddatum strippenkaart</div>` : ''}
     <div class="cta outline" style="border-color:var(--ink);color:var(--ink);margin-bottom:10px" data-act="editKlant" data-email="${u.email}">✏️ Gegevens aanpassen</div>
     ${u.origin === 'aanvraag' && hasEmail(u.email) ? `<div class="cta outline" style="border-color:var(--ink);color:var(--ink);margin-bottom:10px" data-act="openChat" data-email="${u.email}">💬 Chat met ${esc(u.name.split(' ')[0])}</div>` : ''}
+    <div class="cta outline" style="border-color:var(--ink);color:var(--ink);margin-bottom:10px" data-act="openKlantLessen" data-email="${u.email}">🧘 Lessen</div>
     <div class="cta outline" data-act="askDeleteKlant" data-email="${u.email}">Klant verwijderen</div>`);
 }
 function requestSheet({id}){
@@ -1040,6 +1058,7 @@ const ACTIONS = {
     UI.adding = false; UI.form = {kq: f.kq}; UI.formError = null; save();
     showToast(origin === 'aanvraag' ? `${name} toegevoegd · mail verstuurd ✓` : `${name} toegevoegd ✓`); return 'rendered';
   },
+  openKlantLessen(el){ UI.sheet = null; UI.myTab = 'komend'; UI.stack.push({screen:'klant-lessen', sid:el.dataset.email}); },
   openKlant(el){ UI.sheet = {type:'klant', email:el.dataset.email}; UI.formError = null; },
   editValid(el){ UI.form = {}; UI.sheet = {type:'klant', email:el.dataset.email, valid:true}; },
   validPlus(el){ const u = userBy(el.dataset.email); const cur = UI.form.vu ?? u.validUntil ?? isoOf(now()); const d = toDate(cur); UI.form.vu = isoOf(new Date(d.getFullYear(), d.getMonth() + num(el.dataset.m), d.getDate() + num(el.dataset.d))); },

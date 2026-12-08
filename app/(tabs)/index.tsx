@@ -69,7 +69,8 @@ export default function ScheduleScreen() {
     const occupancy = schedule.occupancy(session.id, date);
     // The admin sees at a glance how many customers wait for a spot.
     const waiting = isAdmin ? schedule.waitlistOf(session.id, date).length : 0;
-    const queue = waiting ? ` · Wachtlijst (${waiting})` : '';
+    // On its own line under the spots, so the lesson name keeps its room.
+    const queue = waiting ? `\nWachtlijst (${waiting})` : '';
     return occupancy.available <= 0
       ? [`Vol${queue}`, 'full']
       : [`${occupancy.available}/${occupancy.capacity} beschikbaar${queue}`, waiting ? 'pending' : 'muted'];

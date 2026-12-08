@@ -13,7 +13,7 @@ Je account wordt direct verwijderd en je wordt uitgelogd.
 Stuur een mail naar **info@soulfulyoga.nl** met als onderwerp *Account verwijderen*, vanaf het e-mailadres van je account. We verwijderen je account binnen 30 dagen en laten je weten wanneer het klaar is.
 
 ## Wat wordt er verwijderd?
-- je account en inloggegevens (naam, e-mailadres, telefoonnummer);
+- je account en inloggegevens (naam, e-mailadres, telefoonnummer, adres en profielfoto);
 - je groepsles, reserveringen, afmeldingen en aanwezigheid;
 - je strippenkaart (heb je nog strippen over? Neem dan contact met ons op vóór je je account verwijdert);
 - je chatberichten met Soulful Yoga en je pushmeldingssleutel.

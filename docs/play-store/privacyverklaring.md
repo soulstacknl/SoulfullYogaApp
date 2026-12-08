@@ -34,7 +34,7 @@ We delen je gegevens niet met anderen en verkopen ze nooit. Wel gebruiken we een
 - **Expo, Google (Firebase Cloud Messaging) en Apple**: bezorging van pushmeldingen. Daarbij kunnen de tekst van de melding en de pushmeldingssleutel buiten de Europese Unie worden verwerkt. Dit gebeurt met de waarborgen die de AVG vraagt, zoals de standaardcontractbepalingen van de Europese Commissie.
 
 ## Hoe lang bewaren we je gegevens?
-Zolang je klant bent en een account hebt. Verwijder je je account, dan verwijderen we je gegevens, je profielfoto, je lessen en je chatberichten direct. Gegevens die we wettelijk moeten bewaren, zoals onze financiële administratie, bewaren we zolang de wet dat vraagt (meestal 7 jaar).
+Zolang je klant bent en een account hebt. Gegevens over je lessen (reserveringen, afmeldingen en aanwezigheid) en chatberichten verwijderen we automatisch als ze ouder zijn dan een jaar. Verwijder je je account, dan verwijderen we je gegevens, je profielfoto, je lessen en je chatberichten direct. Gegevens die we wettelijk moeten bewaren, zoals onze financiële administratie, bewaren we zolang de wet dat vraagt (meestal 7 jaar).
 
 ## Je rechten
 Je mag je gegevens inzien, laten verbeteren of laten verwijderen. Je kunt ook bezwaar maken of vragen om je gegevens over te dragen. Mail daarvoor naar info@soulfulyoga.nl; we reageren binnen vier weken.

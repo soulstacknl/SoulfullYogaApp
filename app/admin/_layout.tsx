@@ -12,6 +12,7 @@ export default function AdminLayout() {
       <Stack.Screen name="index" />
       <Stack.Screen name="roster" />
       <Stack.Screen name="klanten" />
+      <Stack.Screen name="klant-lessen" />
       <Stack.Screen name="rooster-beheer" />
       <Stack.Screen name="les-form" />
       <Stack.Screen name="priveles" />

@@ -122,9 +122,15 @@ const styles = StyleSheet.create({
     color: colors.mutedText,
     marginTop: 1,
   },
+  // May hold two lines (spots, then the waiting list for the admin): right-aligned, and never
+  // wider than ~half the card so the lesson name isn't squeezed.
   spots: {
     fontFamily: fonts.bodySemiBold,
     fontSize: 12.5,
+    lineHeight: 17,
+    textAlign: 'right',
+    flexShrink: 1,
+    maxWidth: '45%',
     marginRight: 2,
   },
   chevron: {
