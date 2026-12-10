@@ -259,14 +259,15 @@ function setPresent(sid, d, pid, present){ const k = key(sid, d); S.checkins[k] 
 function addAttendee(sid, d, person){ const k = key(sid, d); S.extras[k] = [...(S.extras[k] || []).filter(x => x.pid !== person.pid), person]; setPresent(sid, d, person.pid, true); }
 function removeAttendee(sid, d, pid){ const k = key(sid, d); S.extras[k] = (S.extras[k] || []).filter(x => x.pid !== pid); }
 
-// Per aanwezige één strip; zonder strippen 'open' (nog te betalen); losse deelnemer zonder kaart 'los'.
+// Per aanwezige één strip, ook bij 0: het saldo mag negatief worden (een nieuwe kaart verrekent dat).
+// Alleen zonder strippenkaart 'open' (nog te betalen); losse deelnemer zonder kaart 'los'.
 function confirmAttendance(sid, d){
   const people = attendanceList(sid, d).map(p => {
     if (!p.present) return {...p, charge:null};
     if (p.walkin) return {...p, charge:'los'};
-    if (p.app) { const u = userBy(p.pid); if ((u.strippen ?? 0) > 0) { u.strippen -= 1; return {...p, charge:'strip'}; } return {...p, charge:'open'}; }
+    if (p.app) { const u = userBy(p.pid); if (u.strippen !== null && u.strippen !== undefined) { u.strippen -= 1; return {...p, charge:'strip'}; } return {...p, charge:'open'}; }
     const e = (S.roster[sid] || []).find(x => x.id === p.pid);
-    if (e && e.strips > 0) { e.strips -= 1; return {...p, charge:'strip'}; }
+    if (e) { e.strips -= 1; return {...p, charge:'strip'}; }
     return {...p, charge:'open'};
   });
   S.confirmed[key(sid, d)] = {at: now().toLocaleString('nl-NL', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}), people};
@@ -361,7 +362,7 @@ function cancelLesson(email, sid, d, by){
   if (isCancelled(email, sid, d)) return;
   const late = by === 'klant' && isLateCancel(sid, d);
   const u = userBy(email);
-  const charged = late && (u?.strippen ?? 0) > 0;
+  const charged = late && u?.strippen != null; // ook bij 0: het saldo mag negatief worden
   if (charged) u.strippen--;
   S.cancels.push({sessionId:sid, date:d, email, by, late, charged, at:nowIso(), seen: by === 'klant' ? false : true});
   if (by === 'beheer') notifyWaitlist(sid, d);
@@ -438,11 +439,11 @@ function expireCards(){
     (u.stripLog ||= []).unshift({card:'groep', kind:'vervallen', delta:-u.strippen, balance:0, at:at.toISOString()}); u.strippen = 0; } });
 }
 function activateCard(email){ const u = userBy(email); u.strippen = (u.strippen ?? 0) + CARD_SIZE; u.total = Math.max(CARD_SIZE, u.strippen); u.validUntil = laterOf(u.validUntil, cardValidUntil()); logStrip(u, 'groep', 'kaart', CARD_SIZE, u.strippen); return u.strippen; }
-function adjustUserStrip(email, delta){ const u = userBy(email); const before = u.strippen ?? 0; u.strippen = Math.max(0, before + delta); if (delta > 0) u.validUntil = laterOf(u.validUntil, cardValidUntil()); logStrip(u, 'groep', 'aanpassing', u.strippen - before, u.strippen); return u.strippen; }
+function adjustUserStrip(email, delta){ const u = userBy(email); const before = u.strippen ?? 0; u.strippen = before + delta; if (delta > 0) u.validUntil = laterOf(u.validUntil, cardValidUntil()); logStrip(u, 'groep', 'aanpassing', u.strippen - before, u.strippen); return u.strippen; }
 // Aparte strippenkaart voor privélessen, zonder einddatum: de beheerder schrijft zelf af (−), niet via de presentielijst.
 function adjustPrivateStrip(email, delta){ const u = userBy(email); const before = u.privateStrips; u.privateStrips = Math.max(0, (before ?? 0) + delta); logStrip(u, 'prive', before === null ? 'kaart' : 'aanpassing', u.privateStrips - (before ?? 0), u.privateStrips); return u.privateStrips; }
 function removePrivateCard(email){ const u = userBy(email); u.privateStrips = null; }
-function adjustSeedStrip(sid, id, delta){ const e = (S.roster[sid] || []).find(x => x.id === id); e.strips = Math.max(0, e.strips + delta); }
+function adjustSeedStrip(sid, id, delta){ const e = (S.roster[sid] || []).find(x => x.id === id); e.strips = e.strips + delta; }
 
 // Nieuwe demo: de afgelopen weken alvast als bevestigd vastleggen.
 if (S.seedPending) { delete S.seedPending; seedHistory(); save(); }

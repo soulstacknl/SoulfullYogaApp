@@ -108,7 +108,8 @@ export default function CustomerLessons({ user, title, eyebrow, backLabel, onBac
       }
     }
   }
-  const stripsLeft = (n: number) => `${n} ${n === 1 ? 'strip' : 'strippen'} over`;
+  // Below zero the customer owes strips: "2 strippen tekort".
+  const stripsLeft = (n: number) => (n < 0 ? `${-n} ${n === -1 ? 'strip' : 'strippen'} tekort` : `${n} ${n === 1 ? 'strip' : 'strippen'} over`);
 
   const standing = currentStandingSession(schedule.data, user.email, schedule.today);
   const lessonName = (l: Lesson) =>
@@ -116,7 +117,7 @@ export default function CustomerLessons({ user, title, eyebrow, backLabel, onBac
 
   const askCancel = (l: Lesson) => {
     const late = schedule.isLateCancel(l.session, l.date);
-    const paysStrip = late && (user.strippen ?? 0) > 0;
+    const paysStrip = late && user.strippen !== null; // also at 0: the balance may go negative
     setConfirm({
       title: 'Afmelden voor deze les?',
       message: `${lessonName(l)}. ${cancelNotice(late, paysStrip)}`,
@@ -315,9 +316,12 @@ export default function CustomerLessons({ user, title, eyebrow, backLabel, onBac
           {user.strippen === null ? (
             <Text style={styles.stripCount}>Geen kaart</Text>
           ) : (
-            <Text style={styles.stripCount}>
-              {user.strippen} <Text style={styles.stripTotal}>{user.strippen === 1 ? 'strip' : 'strippen'}</Text>
-            </Text>
+            <View style={styles.stripRight}>
+              <Text style={styles.stripCount}>
+                {user.strippen} <Text style={styles.stripTotal}>{Math.abs(user.strippen) === 1 ? 'strip' : 'strippen'}</Text>
+              </Text>
+              {user.strippen < 0 ? <Text style={styles.stripOwed}>nog te betalen</Text> : null}
+            </View>
           )}
         </View>
         {user.privateStrips !== null ? (
@@ -384,6 +388,14 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 1.5,
     textTransform: 'uppercase',
+    color: colors.marigold,
+  },
+  stripRight: {
+    alignItems: 'flex-end',
+  },
+  stripOwed: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 11,
     color: colors.marigold,
   },
   stripCount: {

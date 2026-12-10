@@ -343,7 +343,8 @@ export function attendanceList(data: ScheduleData, people: Person[], sessionId: 
   ];
 }
 
-// One strip per present attendee; without strips left it's 'open', a walk-in is 'los'.
+// One strip per present attendee, also at 0: the balance may go negative (−1, −2…) and a new
+// card pays it off. Only a customer without a strippenkaart gets 'open'; a walk-in is 'los'.
 // Returns the confirmation plus the strip changes for app customers and roster entries.
 export function settleAttendance(
   data: ScheduleData,
@@ -359,8 +360,8 @@ export function settleAttendance(
   const settled = attendanceList(data, people, sessionId, date).map((p) => {
     if (!p.present) return { ...p, charge: null };
     if (p.walkIn) return { ...p, charge: 'los' as const };
-    const strips = p.usesApp ? (stripsOf(p.id) ?? 0) : (roster.find((e) => e.id === p.id)?.strips ?? 0);
-    if (strips <= 0) return { ...p, charge: 'open' as const };
+    const strips = p.usesApp ? stripsOf(p.id) : (roster.find((e) => e.id === p.id)?.strips ?? null);
+    if (strips === null) return { ...p, charge: 'open' as const };
     if (p.usesApp) userDeltas[p.id] = -1;
     else rosterDeltas[p.id] = -1;
     return { ...p, charge: 'strip' as const };

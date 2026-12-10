@@ -141,7 +141,7 @@ export default function BookingSheet({
 
     const status = schedule.statusFor(user.email, session.id, date);
     const late = schedule.isLateCancel(session, date);
-    const paysStrip = late && (user.strippen ?? 0) > 0;
+    const paysStrip = late && user.strippen !== null; // also at 0: the balance may go negative
     const charged = !!schedule.cancellationOf(user.email, session.id, date)?.charged;
     if (status && !status.cancelled && status.source !== 'aanvraag') {
       return (

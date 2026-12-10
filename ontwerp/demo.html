@@ -130,7 +130,7 @@ function monthDays(offset){
 }
 // Tag for a cancelled lesson in Mijn lessen: late cancellations cost a strip.
 // Onder Afgenomen staat erbij hoeveel strippen er daarna over waren (left), net als bij een afgenomen les.
-const stripsOver = n => `${n} ${n === 1 ? 'strip' : 'strippen'} over`;
+const stripsOver = n => n < 0 ? `${-n} ${n === -1 ? 'strip' : 'strippen'} tekort` : `${n} ${n === 1 ? 'strip' : 'strippen'} over`;
 let LESSONS_EMAIL = null; // wiens lessen lessenTab toont (klant zelf, of de beheerder bij Klanten → Lessen)
 const cancelledTag = (l, past, left) => cancellationOf(LESSONS_EMAIL || me().email, l.sid, l.d)?.charged
   ? `<span class="tag open">${left !== undefined ? `Afgemeld binnen 24 uur, ${stripsOver(left)}` : 'Afgemeld binnen 24 uur · −1 strip'}</span>`
@@ -268,7 +268,7 @@ function lessenTab(viewEmail){
   }
   const card = (it, isPast) => it.w ? waitCard(it.w) : it.e ? stripCard(it.e) : it.p ? privateCard(it.p, isPast) : lessonCard(it.l, isPast, isPast ? leftAfter[it.l.sid + '|' + it.l.d] : undefined);
   const vast = vastLabel(u);
-  const strip = u.strippen === null ? 'Geen kaart' : `${u.strippen} <small>${u.strippen === 1 ? 'strip' : 'strippen'}</small>`;
+  const strip = u.strippen === null ? 'Geen kaart' : `${u.strippen} <small>${Math.abs(u.strippen) === 1 ? 'strip' : 'strippen'}</small>${u.strippen < 0 ? '<br><small style="color:var(--marigold)">nog te betalen</small>' : ''}`;
   let list = '';
   if (UI.myTab === 'komend') {
     let lastMonth = -1;
@@ -890,7 +890,7 @@ const ACTIONS = {
   // Klant meldt zich af — met bevestiging
   askCancel(el){
     const {sid, date: d} = el.dataset;
-    const late = isLateCancel(sid, d), paysStrip = late && (me().strippen ?? 0) > 0;
+    const late = isLateCancel(sid, d), paysStrip = late && me().strippen != null;
     UI.confirm = {title:'Afmelden voor deze les?', text:`${lessonName(sid, d)}. ${cancelNotice(late, paysStrip)}`, ok: paysStrip ? 'Afmelden (−1 strip)' : 'Afmelden', act:'doCancel', sid, d};
   },
   doCancel(){
