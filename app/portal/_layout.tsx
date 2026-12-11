@@ -190,7 +190,7 @@ function PortalLogin({ signedInAs }: { signedInAs: string | null }) {
         <Text style={styles.loginSub}>Soulful Yoga · log in als beheerder</Text>
         <View style={{ gap: 12 }}>
           <Field label="E-mailadres">
-            <Input type="email" value={email} onChange={setEmail} placeholder="beheer@soulfulyoga.nl" onEnter={submit} />
+            <Input type="email" value={email} onChange={setEmail} placeholder="info@soulfulyoga.nl" onEnter={submit} />
           </Field>
           <Field label="Wachtwoord">
             <Input type="password" value={password} onChange={setPassword} placeholder="••••••••" onEnter={submit} />
@@ -198,7 +198,6 @@ function PortalLogin({ signedInAs }: { signedInAs: string | null }) {
           <ErrorText text={error} />
           <Btn label="Inloggen" tone="primary" onPress={submit} />
         </View>
-        <Text style={styles.hint}>Demo: beheer@soulfulyoga.nl · admin123</Text>
       </View>
     </View>
   );
@@ -232,5 +231,4 @@ const styles = StyleSheet.create({
   loginLogo: { width: 90, height: 66, backgroundColor: colors.ink, borderRadius: 14, marginBottom: 6 },
   loginTitle: { fontFamily: fonts.display, fontSize: 26, color: colors.ink, marginTop: 10 },
   loginSub: { fontFamily: fonts.body, fontSize: 14, color: colors.mutedText, marginBottom: 20 },
-  hint: { fontFamily: fonts.body, fontSize: 12, color: colors.mutedText, textAlign: 'center', marginTop: 16 },
 });
